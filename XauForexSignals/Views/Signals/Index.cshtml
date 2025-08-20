@@ -1,0 +1,608 @@
+@model IEnumerable<XauForexSignals.Models.TradingSignal>
+@{
+    ViewData["Title"] = "Trading Signals";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-signal text-primary me-2"></i>
+            Trading Signals Management
+        </h2>
+        <div class="btn-group">
+            <button type="button" class="btn btn-success" id="generate-new-signal">
+                <i class="fas fa-plus me-2"></i>
+                Generate New Signal
+            </button>
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#filterModal">
+                <i class="fas fa-filter me-2"></i>
+                Filter
+            </button>
+            <button type="button" class="btn btn-outline-secondary" id="export-signals">
+                <i class="fas fa-download me-2"></i>
+                Export
+            </button>
+        </div>
+    </div>
+
+    <!-- Signal Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title" id="total-signals-count">0</h4>
+                            <p class="card-text">Total Signals</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-signal fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title" id="active-signals-count">0</h4>
+                            <p class="card-text">Active Signals</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-play fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title" id="win-rate-display">0%</h4>
+                            <p class="card-text">Win Rate</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-trophy fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title" id="total-pnl-display">$0.00</h4>
+                            <p class="card-text">Total P&L</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-dollar-sign fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signals Table -->
+    <div class="card">
+        <div class="card-header">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>
+                        Signal History
+                    </h5>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex justify-content-end">
+                        <div class="input-group" style="max-width: 300px;">
+                            <input type="text" class="form-control" placeholder="Search signals..." id="search-input">
+                            <button class="btn btn-outline-secondary" type="button" id="search-btn">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="signals-table">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Created</th>
+                            <th>Type</th>
+                            <th>Strategy</th>
+                            <th>Entry Price</th>
+                            <th>Stop Loss</th>
+                            <th>Take Profit</th>
+                            <th>Confidence</th>
+                            <th>Status</th>
+                            <th>P&L</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="signals-tbody">
+                        <tr>
+                            <td colspan="11" class="text-center p-4">
+                                <i class="fas fa-spinner fa-spin fa-2x text-muted"></i>
+                                <p class="text-muted mt-2">Loading signals...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <nav aria-label="Signals pagination">
+                <ul class="pagination justify-content-center" id="pagination">
+                    <!-- Pagination will be populated by JavaScript -->
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Modal -->
+<div class="modal fade" id="filterModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-filter me-2"></i>
+                    Filter Signals
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="filter-form">
+                    <div class="mb-3">
+                        <label class="form-label">Signal Type</label>
+                        <select class="form-select" id="filter-type">
+                            <option value="">All Types</option>
+                            <option value="Buy">Buy</option>
+                            <option value="Sell">Sell</option>
+                            <option value="Hold">Hold</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="filter-status">
+                            <option value="">All Status</option>
+                            <option value="Active">Active</option>
+                            <option value="Executed">Executed</option>
+                            <option value="Cancelled">Cancelled</option>
+                            <option value="StopLoss">Stop Loss</option>
+                            <option value="TakeProfit">Take Profit</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Strategy</label>
+                        <select class="form-select" id="filter-strategy">
+                            <option value="">All Strategies</option>
+                            <option value="Moving Average Crossover">MA Crossover</option>
+                            <option value="RSI">RSI</option>
+                            <option value="Bollinger Bands">Bollinger Bands</option>
+                            <option value="Breakout">Breakout</option>
+                            <option value="Fibonacci">Fibonacci</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <label class="form-label">Date From</label>
+                            <input type="date" class="form-control" id="filter-date-from">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Date To</label>
+                            <input type="date" class="form-control" id="filter-date-to">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="clear-filters">Clear Filters</button>
+                <button type="button" class="btn btn-primary" id="apply-filters">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Signal Detail Modal -->
+<div class="modal fade" id="signalDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Signal Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="signal-detail-content">
+                <!-- Signal details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-danger" id="cancel-signal" style="display: none;">Cancel Signal</button>
+                <button type="button" class="btn btn-success" id="execute-signal" style="display: none;">Execute Signal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentPage = 1;
+        let currentFilters = {};
+        let signalsData = [];
+
+        $(document).ready(function() {
+            loadSignalStats();
+            loadSignals();
+            setupEventHandlers();
+            
+            // Auto refresh every 60 seconds
+            setInterval(function() {
+                loadSignalStats();
+                loadSignals(currentPage, false); // Silent refresh
+            }, 60000);
+        });
+
+        function setupEventHandlers() {
+            // Generate new signal
+            $('#generate-new-signal').click(function() {
+                window.location.href = '/';
+            });
+
+            // Search
+            $('#search-btn').click(performSearch);
+            $('#search-input').keypress(function(e) {
+                if (e.which === 13) performSearch();
+            });
+
+            // Filter
+            $('#apply-filters').click(function() {
+                applyFilters();
+                $('#filterModal').modal('hide');
+            });
+
+            $('#clear-filters').click(function() {
+                clearFilters();
+                $('#filterModal').modal('hide');
+            });
+
+            // Export
+            $('#export-signals').click(exportSignals);
+
+            // Signal actions
+            $(document).on('click', '.view-signal', function() {
+                const signalId = $(this).data('signal-id');
+                viewSignalDetails(signalId);
+            });
+
+            $(document).on('click', '.cancel-signal-btn', function() {
+                const signalId = $(this).data('signal-id');
+                updateSignalStatus(signalId, 'Cancelled');
+            });
+
+            $(document).on('click', '.execute-signal-btn', function() {
+                const signalId = $(this).data('signal-id');
+                updateSignalStatus(signalId, 'Executed');
+            });
+        }
+
+        function loadSignalStats() {
+            $.get('/api/signals/stats', function(data) {
+                $('#total-signals-count').text(data.totalSignals);
+                $('#active-signals-count').text(data.activeSignals);
+                $('#win-rate-display').text(data.winRate.toFixed(1) + '%');
+                
+                const pnl = data.totalProfit;
+                $('#total-pnl-display').text('$' + pnl.toFixed(2));
+                
+                // Update P&L card color
+                const pnlCard = $('#total-pnl-display').closest('.card');
+                pnlCard.removeClass('bg-warning bg-success bg-danger');
+                if (pnl > 0) {
+                    pnlCard.addClass('bg-success');
+                } else if (pnl < 0) {
+                    pnlCard.addClass('bg-danger');
+                } else {
+                    pnlCard.addClass('bg-warning');
+                }
+            }).fail(function() {
+                console.error("Failed to load signal stats");
+            });
+        }
+
+        function loadSignals(page = 1, showLoading = true) {
+            currentPage = page;
+            
+            if (showLoading) {
+                $('#signals-tbody').html(`
+                    <tr>
+                        <td colspan="11" class="text-center p-4">
+                            <i class="fas fa-spinner fa-spin fa-2x text-muted"></i>
+                            <p class="text-muted mt-2">Loading signals...</p>
+                        </td>
+                    </tr>
+                `);
+            }
+
+            const params = new URLSearchParams({
+                page: page,
+                pageSize: 20,
+                ...currentFilters
+            });
+
+            $.get('/api/signals?' + params.toString(), function(data) {
+                signalsData = data;
+                renderSignalsTable(data);
+                updatePagination(data.length);
+            }).fail(function() {
+                $('#signals-tbody').html(`
+                    <tr>
+                        <td colspan="11" class="text-center p-4 text-danger">
+                            <i class="fas fa-exclamation-triangle fa-2x"></i>
+                            <p class="mt-2">Failed to load signals</p>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function renderSignalsTable(signals) {
+            let html = '';
+            
+            if (signals.length === 0) {
+                html = `
+                    <tr>
+                        <td colspan="11" class="text-center p-4">
+                            <i class="fas fa-inbox fa-2x text-muted"></i>
+                            <p class="text-muted mt-2">No signals found</p>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                signals.forEach(function(signal) {
+                    const typeIcon = signal.type === 'Buy' ? 
+                        '<i class="fas fa-arrow-up text-success me-1"></i>' : 
+                        '<i class="fas fa-arrow-down text-danger me-1"></i>';
+                    
+                    const statusBadge = getStatusBadge(signal.status);
+                    const pnlDisplay = signal.profitLoss ? 
+                        '<span class="' + (signal.profitLoss >= 0 ? 'text-success' : 'text-danger') + '">$' + signal.profitLoss.toFixed(2) + '</span>' : 
+                        '<span class="text-muted">-</span>';
+                    
+                    const actions = getActionButtons(signal);
+                    
+                    html += `
+                        <tr>
+                            <td><span class="badge bg-secondary">${signal.id}</span></td>
+                            <td>
+                                <small>${formatDateTime(signal.createdAt)}</small>
+                            </td>
+                            <td>${typeIcon}${signal.type}</td>
+                            <td>
+                                <small class="text-muted">${signal.strategy}</small>
+                            </td>
+                            <td><strong>$${signal.entryPrice.toFixed(2)}</strong></td>
+                            <td>
+                                ${signal.stopLoss ? '$' + signal.stopLoss.toFixed(2) : '<span class="text-muted">-</span>'}
+                            </td>
+                            <td>
+                                ${signal.takeProfit ? '$' + signal.takeProfit.toFixed(2) : '<span class="text-muted">-</span>'}
+                            </td>
+                            <td>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar" role="progressbar" style="width: ${signal.confidence * 100}%">
+                                        ${(signal.confidence * 100).toFixed(0)}%
+                                    </div>
+                                </div>
+                            </td>
+                            <td>${statusBadge}</td>
+                            <td>${pnlDisplay}</td>
+                            <td>${actions}</td>
+                        </tr>
+                    `;
+                });
+            }
+            
+            $('#signals-tbody').html(html);
+        }
+
+        function getStatusBadge(status) {
+            const badges = {
+                'Active': 'bg-primary',
+                'Executed': 'bg-success',
+                'Cancelled': 'bg-secondary',
+                'StopLoss': 'bg-danger',
+                'TakeProfit': 'bg-success',
+                'Expired': 'bg-warning'
+            };
+            
+            return `<span class="badge ${badges[status] || 'bg-secondary'}">${status}</span>`;
+        }
+
+        function getActionButtons(signal) {
+            let buttons = `
+                <button class="btn btn-sm btn-outline-info view-signal me-1" data-signal-id="${signal.id}" title="View Details">
+                    <i class="fas fa-eye"></i>
+                </button>
+            `;
+            
+            if (signal.status === 'Active') {
+                buttons += `
+                    <button class="btn btn-sm btn-outline-success execute-signal-btn me-1" data-signal-id="${signal.id}" title="Execute">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger cancel-signal-btn" data-signal-id="${signal.id}" title="Cancel">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+            }
+            
+            return `<div class="btn-group btn-group-sm" role="group">${buttons}</div>`;
+        }
+
+        function updatePagination(dataLength) {
+            // Simple pagination - in a real app you'd get total count from API
+            let html = '';
+            
+            if (currentPage > 1) {
+                html += `<li class="page-item"><a class="page-link" href="#" onclick="loadSignals(${currentPage - 1})">Previous</a></li>`;
+            }
+            
+            html += `<li class="page-item active"><a class="page-link" href="#">${currentPage}</a></li>`;
+            
+            if (dataLength === 20) { // Full page, might have more
+                html += `<li class="page-item"><a class="page-link" href="#" onclick="loadSignals(${currentPage + 1})">Next</a></li>`;
+            }
+            
+            $('#pagination').html(html);
+        }
+
+        function performSearch() {
+            const searchTerm = $('#search-input').val();
+            if (searchTerm.trim()) {
+                currentFilters.search = searchTerm;
+            } else {
+                delete currentFilters.search;
+            }
+            loadSignals(1);
+        }
+
+        function applyFilters() {
+            currentFilters = {};
+            
+            const type = $('#filter-type').val();
+            const status = $('#filter-status').val();
+            const strategy = $('#filter-strategy').val();
+            const dateFrom = $('#filter-date-from').val();
+            const dateTo = $('#filter-date-to').val();
+            
+            if (type) currentFilters.type = type;
+            if (status) currentFilters.status = status;
+            if (strategy) currentFilters.strategy = strategy;
+            if (dateFrom) currentFilters.dateFrom = dateFrom;
+            if (dateTo) currentFilters.dateTo = dateTo;
+            
+            loadSignals(1);
+        }
+
+        function clearFilters() {
+            currentFilters = {};
+            $('#filter-form')[0].reset();
+            loadSignals(1);
+        }
+
+        function viewSignalDetails(signalId) {
+            const signal = signalsData.find(s => s.id === signalId);
+            if (!signal) return;
+            
+            const detailHtml = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Signal Information</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>ID:</strong></td><td>${signal.id}</td></tr>
+                            <tr><td><strong>Type:</strong></td><td>${signal.type}</td></tr>
+                            <tr><td><strong>Strategy:</strong></td><td>${signal.strategy}</td></tr>
+                            <tr><td><strong>Confidence:</strong></td><td>${(signal.confidence * 100).toFixed(1)}%</td></tr>
+                            <tr><td><strong>Status:</strong></td><td>${getStatusBadge(signal.status)}</td></tr>
+                            <tr><td><strong>Created:</strong></td><td>${formatDateTime(signal.createdAt)}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Price Information</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>Entry Price:</strong></td><td>$${signal.entryPrice.toFixed(2)}</td></tr>
+                            <tr><td><strong>Stop Loss:</strong></td><td>${signal.stopLoss ? '$' + signal.stopLoss.toFixed(2) : 'Not set'}</td></tr>
+                            <tr><td><strong>Take Profit:</strong></td><td>${signal.takeProfit ? '$' + signal.takeProfit.toFixed(2) : 'Not set'}</td></tr>
+                            <tr><td><strong>Exit Price:</strong></td><td>${signal.exitPrice ? '$' + signal.exitPrice.toFixed(2) : 'Not executed'}</td></tr>
+                            <tr><td><strong>P&L:</strong></td><td>${signal.profitLoss ? '$' + signal.profitLoss.toFixed(2) : 'Not closed'}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                ${signal.description ? `
+                    <div class="mt-3">
+                        <h6 class="text-primary">Description</h6>
+                        <p class="text-muted">${signal.description}</p>
+                    </div>
+                ` : ''}
+            `;
+            
+            $('#signal-detail-content').html(detailHtml);
+            
+            // Show/hide action buttons based on status
+            if (signal.status === 'Active') {
+                $('#cancel-signal, #execute-signal').show();
+                $('#cancel-signal').off('click').on('click', function() {
+                    updateSignalStatus(signalId, 'Cancelled');
+                    $('#signalDetailModal').modal('hide');
+                });
+                $('#execute-signal').off('click').on('click', function() {
+                    updateSignalStatus(signalId, 'Executed');
+                    $('#signalDetailModal').modal('hide');
+                });
+            } else {
+                $('#cancel-signal, #execute-signal').hide();
+            }
+            
+            $('#signalDetailModal').modal('show');
+        }
+
+        function updateSignalStatus(signalId, newStatus) {
+            $.ajax({
+                url: `/api/signals/${signalId}/status`,
+                method: 'PUT',
+                contentType: 'application/json',
+                data: JSON.stringify(newStatus),
+                success: function() {
+                    showAlert('success', 'Status Updated', `Signal ${signalId} status changed to ${newStatus}`);
+                    loadSignals(currentPage, false);
+                    loadSignalStats();
+                },
+                error: function() {
+                    showAlert('danger', 'Error', 'Failed to update signal status');
+                }
+            });
+        }
+
+        function exportSignals() {
+            const params = new URLSearchParams(currentFilters);
+            window.open(`/api/signals/export?${params.toString()}`, '_blank');
+        }
+
+        function formatDateTime(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        }
+
+        function showAlert(type, title, message) {
+            const alert = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    <strong>${title}:</strong> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            $('.container-fluid').prepend(alert);
+            
+            setTimeout(function() {
+                $('.alert').fadeOut();
+            }, 5000);
+        }
+    </script>
+}
